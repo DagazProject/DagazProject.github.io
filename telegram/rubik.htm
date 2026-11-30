@@ -1,0 +1,209 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+    <title>Rubik — Telegram</title>
+
+    <!-- Telegram WebApp SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: #1a1a2e;
+            color: #e8e8f0;
+            font-family: system-ui, -apple-system, sans-serif;
+            overscroll-behavior: contain;
+            min-height: 100vh;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 10px 20px;
+            gap: 8px;
+        }
+
+        /* ── Квадратный холст ─────────────────────────────────
+           Оба измерения — ОДНО И ТО ЖЕ выражение, поэтому
+           они всегда равны. min(500px, 100vw−20px) даёт:
+             • 500×500 на широких экранах
+             • (ширина экрана−20)×(то же) на узких
+           !important перебивает inline-стили, которые
+           может установить renderer.setSize(w, h, true). */
+        #Canvas {
+            display: block;
+            width:  min(500px, calc(100vw - 20px)) !important;
+            height: min(500px, calc(100vw - 20px)) !important;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,.5);
+            touch-action: manipulation;
+            /* image-rendering убран — ломает сглаживание WebGL */
+            /* background убран — фон задаёт 3D-сцена */
+        }
+
+        #loading {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #1a1a2e;
+            color: #8ab4f8;
+            font-size: 16px;
+            z-index: 10;
+            transition: opacity .3s;
+        }
+        #loading.hide { opacity: 0; pointer-events: none; }
+
+        #errors {
+            display: none;
+            width: 100%;
+            max-width: 500px;
+            padding: 10px;
+            background: #4a1a1a;
+            border: 1px solid #a44;
+            border-radius: 8px;
+            font-size: 12px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            color: #ffb0b0;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ВАЖНО: width и height одинаковые → camera.aspect = 1 -->
+<canvas id="Canvas" width="500" height="500">Broken canvas...</canvas>
+
+<div id="errors"></div>
+<div id="loading">Загрузка…</div>
+
+<!-- ========== Скрипты (порядок важен) ========== -->
+<script src="https://dagazproject.github.io/underscore/underscore-min.js"></script>
+<script src="https://dagazproject.github.io/underscore/three.min.js"></script>
+<script src="https://dagazproject.github.io/underscore/orbit-controls.js"></script>
+
+<script src="https://dagazproject.github.io/common-scripts/dagaz.js"></script>
+<script src="https://dagazproject.github.io/common-scripts/zrf-model.js"></script>
+<script src="https://dagazproject.github.io/common-scripts/zobrist.js"></script>
+<script src="https://dagazproject.github.io/common-scripts/common-setup-v2.js"></script>
+<script src="https://dagazproject.github.io/common-scripts/3d-view-lite.js"></script>
+<script src="https://dagazproject.github.io/common-scripts/move-list-v3.js"></script>
+<script src="https://dagazproject.github.io/common-scripts/sound-manager-v3.js"></script>
+
+<script src="https://dagazproject.github.io/rubik/scripts/rubik-3x3x3-extension.js"></script>
+<script src="https://dagazproject.github.io/rubik/scripts/rubik.js"></script>
+
+<script src="https://dagazproject.github.io/common-scripts/3d-app.js"></script>
+
+<!-- ========== Инициализация Telegram + диагностика + защита от перекоса ========== -->
+<script>
+(function() {
+    'use strict';
+
+    // 1. Telegram WebApp
+    if (window.Telegram && Telegram.WebApp) {
+        try {
+            Telegram.WebApp.ready();
+            Telegram.WebApp.expand();
+            if (Telegram.WebApp.setHeaderColor)     Telegram.WebApp.setHeaderColor('#1a1a2e');
+            if (Telegram.WebApp.setBackgroundColor) Telegram.WebApp.setBackgroundColor('#1a1a2e');
+        } catch (_) {}
+    }
+
+    // 2. alert → showAlert (Bot API ≥ 6.1)
+    var _alert = window.alert.bind(window);
+    window.alert = function(msg) {
+        var text = String(msg == null ? '' : msg);
+        try {
+            var wa = window.Telegram && window.Telegram.WebApp;
+            if (wa &&
+                typeof wa.isVersionAtLeast === 'function' &&
+                wa.isVersionAtLeast('6.1') &&
+                typeof wa.showAlert === 'function') {
+                wa.showAlert(text);
+                return;
+            }
+        } catch (_) {}
+        _alert(text);
+    };
+
+    // 3. Отключаем авто-переходы при победе
+    Dagaz.Model.progressive    = false;
+    Dagaz.Model.progressiveUrl = null;
+    Dagaz.Model.continue       = function() { return null; };
+
+    // 4. Диагностика
+    var errorsEl = document.getElementById('errors');
+    function showError(msg) {
+        errorsEl.style.display = 'block';
+        errorsEl.textContent += msg + '\n';
+    }
+    window.addEventListener('error', function(e) {
+        showError('❌ ' + (e.message || e.error) +
+                  (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''));
+    });
+    window.addEventListener('unhandledrejection', function(e) {
+        showError('❌ Promise: ' + (e.reason && e.reason.message || e.reason));
+    });
+
+    // 5. Проверка загрузки картинок
+    document.querySelectorAll('img').forEach(function(img) {
+        img.addEventListener('error', function() {
+            showError('🖼️ 404: ' + img.src);
+        });
+    });
+
+    // 6. Скрываем «Загрузка…» когда движок запустился
+    var loadingEl = document.getElementById('loading');
+    var checks = 0;
+    var iv = setInterval(function() {
+        var app = window.Dagaz && Dagaz.Controller && Dagaz.Controller.app;
+
+        if (app && app.board && app.view) {
+            loadingEl.classList.add('hide');
+            clearInterval(iv);
+            ensureSquareCamera();
+            return;
+        }
+
+        if (++checks > 150) {
+            loadingEl.classList.add('hide');
+            clearInterval(iv);
+        }
+    }, 100);
+
+    // 7. Страховка: если по какой-то причине camera.aspect ≠ 1
+    //    (например, движок вычислил его до нашей подгонки размеров),
+    //    принудительно делаем его 1 — куб останется кубом.
+    function ensureSquareCamera() {
+        var app = window.Dagaz && Dagaz.Controller && Dagaz.Controller.app;
+        if (!app || !app.view) return;
+        var cam = app.view.camera;
+        if (!cam) return;
+        if (Math.abs(cam.aspect - 1) > 0.01) {
+            cam.aspect = 1;
+            if (typeof cam.updateProjectionMatrix === 'function') {
+                cam.updateProjectionMatrix();
+            }
+        }
+    }
+
+    window.addEventListener('resize', function() {
+        // Движок может пересчитать aspect по изменившимся размерам —
+        // возвращаем его к 1 и повторяем на следующем тике.
+        requestAnimationFrame(ensureSquareCamera);
+        setTimeout(ensureSquareCamera, 200);
+    });
+    window.addEventListener('orientationchange', function() {
+        setTimeout(ensureSquareCamera, 300);
+    });
+})();
+</script>
+
+</body>
+</html>

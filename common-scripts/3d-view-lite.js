@@ -164,15 +164,22 @@ const textureLoader = new THREE.TextureLoader();
 const viewDistance = 50;
 
 const camera = new THREE.OrthographicCamera(
-  viewDistance * -1 * aspectRatio, 
-  viewDistance * aspectRatio,  
-  viewDistance,  
-  viewDistance * -1,
+   -viewDistance,
+    viewDistance,
+    viewDistance,
+   -viewDistance,
+   -1000,
+    1000
 );
 
 const updateRender = () => {
-  renderer.setSize(sizes.width, sizes.height);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio * 2, 2));
+   const canvas = renderer.domElement;
+   const rect = canvas.getBoundingClientRect();
+   const w = Math.round(rect.width)  || sizes.width;
+   const h = Math.round(rect.height) || sizes.height;
+   const side = Math.min(w, h);
+   renderer.setSize(side, side, false);
+   renderer.setPixelRatio(Math.min(window.devicePixelRatio * 2, 2));
 };
 
 const lineMaterial   = new THREE.LineBasicMaterial({ color: 0x333333, transparent: true, opacity: 0.3});
@@ -345,6 +352,8 @@ View3D.prototype.init = function(canvas, controller) {
      directionalLight.position.set(-100, 180, -60);
      scene.add(directionalLight);
      updateRender();
+     requestAnimationFrame(() => updateRender());
+     setTimeout(() => updateRender(), 300);
      isInitialized = true;
   }
   this.controller = controller;
@@ -2458,12 +2467,6 @@ View3D.prototype.draw = function(canvas) {
 
 function changeDimensions() {
     Dagaz.View.view.invalidate();
-    sizes.width = window.innerWidth;
-    sizes.height = window.innerHeight;
-    const aspectRatio = sizes.width / sizes.height;
-    camera.left = viewDistance * -1 * aspectRatio;
-    camera.right = viewDistance * aspectRatio;
-    camera.updateProjectionMatrix();
     updateRender();
     renderer.render(scene, camera);
 }
@@ -2487,8 +2490,12 @@ function getMove(camera, x, y, z, positions, board) {
 }
 
 function mouseMove({x, y}, clean = false) {
-  mouse.x = (x / window.innerWidth) * 2 - 1;
-  mouse.y = -(y / window.innerHeight) * 2 + 1;
+  const canvas = renderer.domElement;
+  const rect = canvas.getBoundingClientRect();
+  const w = rect.width  || window.innerWidth;
+  const h = rect.height || window.innerHeight;
+  mouse.x = ((x - rect.left) / w) * 2 - 1;
+  mouse.y = -((y - rect.top) / h) * 2 + 1;
   raycaster.setFromCamera(mouse, camera);
   if (_.isUndefined(Dagaz.View.view)) return;
   if (!_.isUndefined(Dagaz.View.view.drops)) {
