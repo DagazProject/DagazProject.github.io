@@ -1,0 +1,303 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+    <title>Flippers — Telegram</title>
+
+    <!-- Telegram WebApp SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: #1a1a2e;
+            color: #e8e8f0;
+            font-family: system-ui, -apple-system, sans-serif;
+            overscroll-behavior: contain;
+            min-height: 100vh;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 10px 20px;
+            gap: 8px;
+        }
+
+        #Canvas {
+            display: block;
+            width:  min(500px, calc(100vw - 20px)) !important;
+            height: min(500px, calc(100vw - 20px)) !important;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,.5);
+            touch-action: manipulation;
+        }
+
+        /* ── Кнопка «Перемешать» ───────────────────────────── */
+        #shuffle-btn {
+            margin-top: 4px;
+            padding: 12px 32px;
+            font-size: 16px;
+            font-weight: 600;
+            font-family: inherit;
+            color: #e8e8f0;
+            background: #2d3561;
+            border: 2px solid #4a5480;
+            border-radius: 12px;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: transform .06s, background .1s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        #shuffle-btn:active { background: #4a5480; transform: scale(.95); }
+        #shuffle-btn:disabled { opacity: .5; pointer-events: none; }
+        #shuffle-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+        #loading {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #1a1a2e;
+            color: #8ab4f8;
+            font-size: 16px;
+            z-index: 10;
+            transition: opacity .3s;
+        }
+        #loading.hide { opacity: 0; pointer-events: none; }
+
+        #errors {
+            display: none;
+            width: 100%;
+            max-width: 500px;
+            padding: 10px;
+            background: #4a1a1a;
+            border: 1px solid #a44;
+            border-radius: 8px;
+            font-size: 12px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            color: #ffb0b0;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="Canvas" width="500" height="500">Broken canvas...</canvas>
+
+<!-- ═══ Кнопка «Перемешать» ═══ -->
+<button id="shuffle-btn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="16 3 21 3 21 8"></polyline>
+        <line x1="4" y1="20" x2="21" y2="3"></line>
+        <polyline points="21 16 21 21 16 21"></polyline>
+        <line x1="15" y1="15" x2="21" y2="21"></line>
+        <line x1="4" y1="4" x2="9" y2="9"></line>
+    </svg>
+    Перемешать
+</button>
+
+<div id="errors"></div>
+<div id="loading">Загрузка…</div>
+
+<!-- ========== Скрипты (порядок важен) ========== -->
+<script src="https://dagazproject.github.io/underscore/underscore-min.js"></script>
+<script src="https://dagazproject.github.io/underscore/three.min.js"></script>
+<script src="https://dagazproject.github.io/underscore/orbit-controls.js"></script>
+
+<script src="https://dagazproject.github.io/common-scripts/dagaz.js"></script>
+<script src="https://dagazproject.github.io/common-scripts/zrf-model.js"></script>
+<script src="https://dagazproject.github.io/common-scripts/zobrist.js"></script>
+<script src="https://dagazproject.github.io/common-scripts/common-setup-v2.js"></script>
+<script src="https://dagazproject.github.io/common-scripts/3d-view-lite.js"></script>
+<script src="https://dagazproject.github.io/common-scripts/move-list-v3.js"></script>
+<script src="https://dagazproject.github.io/common-scripts/sound-manager-v3.js"></script>
+
+<script src="https://dagazproject.github.io/sliding-puzzles/scripts/flippers-extension.js"></script>
+<script src="https://dagazproject.github.io/sliding-puzzles/scripts/flippers-lite.js"></script>
+
+<script src="https://dagazproject.github.io/common-scripts/3d-app.js"></script>
+
+<!-- ========== Инициализация Telegram + shuffle + диагностика ========== -->
+<script>
+(function() {
+    'use strict';
+
+    // 1. Telegram WebApp
+    if (window.Telegram && Telegram.WebApp) {
+        try {
+            Telegram.WebApp.ready();
+            Telegram.WebApp.expand();
+            if (Telegram.WebApp.setHeaderColor)     Telegram.WebApp.setHeaderColor('#1a1a2e');
+            if (Telegram.WebApp.setBackgroundColor) Telegram.WebApp.setBackgroundColor('#1a1a2e');
+        } catch (_) {}
+    }
+
+    // 2. alert → showAlert
+    var _alert = window.alert.bind(window);
+    window.alert = function(msg) {
+        var text = String(msg == null ? '' : msg);
+        try {
+            var wa = window.Telegram && window.Telegram.WebApp;
+            if (wa &&
+                typeof wa.isVersionAtLeast === 'function' &&
+                wa.isVersionAtLeast('6.1') &&
+                typeof wa.showAlert === 'function') {
+                wa.showAlert(text);
+                return;
+            }
+        } catch (_) {}
+        _alert(text);
+    };
+
+    // 3. Отключаем авто-переходы
+    Dagaz.Model.progressive    = false;
+    Dagaz.Model.progressiveUrl = null;
+    Dagaz.Model.continue       = function() { return null; };
+
+    // 4. Диагностика
+    var errorsEl = document.getElementById('errors');
+    function showError(msg) {
+        errorsEl.style.display = 'block';
+        errorsEl.textContent += msg + '\n';
+    }
+    window.addEventListener('error', function(e) {
+        showError('❌ ' + (e.message || e.error) +
+            (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''));
+    });
+    window.addEventListener('unhandledrejection', function(e) {
+        showError('❌ Promise: ' + (e.reason && e.reason.message || e.reason));
+    });
+
+    // 5. ─── Перемешивание ────────────────────────────────
+    //
+    //    Слайдинг-пазл решается только из состояний, достижимых легальными
+    //    ходами. Поэтому «честный» скрамбл = набор случайных легальных
+    //    ходов из исходного состояния. Это гарантирует, что пазл остаётся
+    //    решаемым, и не зависит от внутренней структуры flippers-*.js.
+    Dagaz.Controller.shuffleGame = function() {
+        var app = Dagaz.Controller.app;
+        if (!app || !app.design) return false;
+
+        var STEPS = 30;   // достаточно, чтобы «размешать» поле
+        var board = Dagaz.Model.getInitBoard();
+        var applied = 0;
+
+        try {
+            for (var i = 0; i < STEPS; i++) {
+                delete board.moves;
+                board.generate(app.design);
+                if (!board.moves || board.moves.length === 0) break;
+
+                var valid = [];
+                for (var j = 0; j < board.moves.length; j++) {
+                    if (!board.moves[j].isPass()) valid.push(board.moves[j]);
+                }
+                if (valid.length === 0) break;
+
+                var m = valid[Math.floor(Math.random() * valid.length)];
+                board = board.apply(m);
+                applied++;
+            }
+        } catch (e) {
+            console.warn('shuffle failed:', e);
+        }
+
+        if (applied === 0) {
+            // Ни одного хода применить не удалось — откатываемся к перезагрузке
+            location.reload();
+            return false;
+        }
+
+        // Обновляем приложение и вид
+        app.board = board;
+        if (app.view && typeof app.view.reInit === 'function') {
+            app.view.reInit(board);
+        } else if (app.view && typeof app.view.sync === 'function') {
+            app.view.sync(board);
+        }
+        if (app.view && typeof app.view.invalidate === 'function') {
+            app.view.invalidate();
+        }
+        return true;
+    };
+
+    // 6. ─── Обработчик кнопки ───────────────────────────
+    var shuffleBtn = document.getElementById('shuffle-btn');
+    var shuffling = false;
+
+    shuffleBtn.addEventListener('click', function(ev) {
+        ev.preventDefault();
+        if (shuffling) return;
+        shuffling = true;
+        shuffleBtn.disabled = true;
+
+        try {
+            Dagaz.Controller.shuffleGame();
+            if (window.Telegram?.WebApp?.HapticFeedback) {
+                try { Telegram.WebApp.HapticFeedback.impactOccurred('medium'); } catch(_){}
+            }
+        } catch (e) {
+            showError('❌ shuffle: ' + (e && e.message || e));
+        } finally {
+            // Даём движку отрисовать кадр, потом возвращаем кнопку
+            setTimeout(function() {
+                shuffling = false;
+                shuffleBtn.disabled = false;
+            }, 200);
+        }
+    });
+
+    // Чтобы кнопка не «залипала» в фокусе на тач-устройствах
+    shuffleBtn.addEventListener('mousedown', function(e) { e.preventDefault(); });
+
+    // 7. Скрываем «Загрузка…» когда движок запустился
+    var loadingEl = document.getElementById('loading');
+    var checks = 0;
+    var iv = setInterval(function() {
+        var app = window.Dagaz && Dagaz.Controller && Dagaz.Controller.app;
+        if (app && app.board && app.view) {
+            loadingEl.classList.add('hide');
+            clearInterval(iv);
+            ensureSquareCamera();
+            return;
+        }
+        if (++checks > 150) {
+            loadingEl.classList.add('hide');
+            clearInterval(iv);
+        }
+    }, 100);
+
+    // 8. Страховка camera.aspect
+    function ensureSquareCamera() {
+        var app = window.Dagaz && Dagaz.Controller && Dagaz.Controller.app;
+        if (!app || !app.view) return;
+        var cam = app.view.camera;
+        if (!cam) return;
+        if (Math.abs(cam.aspect - 1) > 0.01) {
+            cam.aspect = 1;
+            if (typeof cam.updateProjectionMatrix === 'function') {
+                cam.updateProjectionMatrix();
+            }
+        }
+    }
+
+    window.addEventListener('resize', function() {
+        requestAnimationFrame(ensureSquareCamera);
+        setTimeout(ensureSquareCamera, 200);
+    });
+    window.addEventListener('orientationchange', function() {
+        setTimeout(ensureSquareCamera, 300);
+    });
+})();
+</script>
+
+</body>
+</html>

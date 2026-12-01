@@ -37,6 +37,7 @@ Dagaz.View.getRotate = function(move) {
 }
 
 Dagaz.View.getMove = function(camera, x, y, z, pos, board) {
+  board.generate(design);
   for (let i = 0; i < board.moves.length; i++) {
       const m = board.moves[i];
       for (let j = 0; j < m.actions.length; j++) {
