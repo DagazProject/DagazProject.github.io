@@ -5,14 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
     <title>Rubik — Telegram</title>
 
-    <!-- Telegram WebApp SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
     <style>
-        * { box-sizing: border-box; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         html, body {
-            margin: 0;
-            padding: 0;
+            margin: 0; padding: 0;
             background: #1a1a2e;
             color: #e8e8f0;
             font-family: system-ui, -apple-system, sans-serif;
@@ -26,14 +24,6 @@
             padding: 10px 10px 20px;
             gap: 8px;
         }
-
-        /* ── Квадратный холст ─────────────────────────────────
-           Оба измерения — ОДНО И ТО ЖЕ выражение, поэтому
-           они всегда равны. min(500px, 100vw−20px) даёт:
-             • 500×500 на широких экранах
-             • (ширина экрана−20)×(то же) на узких
-           !important перебивает inline-стили, которые
-           может установить renderer.setSize(w, h, true). */
         #Canvas {
             display: block;
             width:  min(500px, calc(100vw - 20px)) !important;
@@ -41,8 +31,46 @@
             border-radius: 10px;
             box-shadow: 0 4px 20px rgba(0,0,0,.5);
             touch-action: manipulation;
-            /* image-rendering убран — ломает сглаживание WebGL */
-            /* background убран — фон задаёт 3D-сцена */
+        }
+
+        /* ── Панель кнопок ─────────────────────────────────── */
+        #controls {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            width: 100%;
+            max-width: 500px;
+            margin-top: 4px;
+        }
+        .ctrl-btn {
+            aspect-ratio: 1 / 1;      /* все кнопки строго квадратные и одинаковые */
+            padding: 0;
+            background: #2d3561;
+            border: 2px solid #4a5480;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform .06s, background .1s;
+            touch-action: manipulation;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .ctrl-btn:active { background: #4a5480; transform: scale(.94); }
+
+        /* Иконка фиксированного размера, центрируется, не растягивается.
+           max-width/max-height в пикселях не даёт изображению мылиться
+           при апскейле на широких экранах. */
+        .ctrl-btn img {
+            display: block;
+            width: auto;
+            height: auto;
+            max-width: 32px;
+            max-height: 32px;
+            object-fit: contain;
+            pointer-events: none;
+            /* для мелких пиксель-арт текстур — чёткие края */
+            image-rendering: pixelated;
         }
 
         #loading {
@@ -76,8 +104,34 @@
 </head>
 <body>
 
-<!-- ВАЖНО: width и height одинаковые → camera.aspect = 1 -->
 <canvas id="Canvas" width="500" height="500">Broken canvas...</canvas>
+
+<!-- ═══ Панель кнопок: перемешивание и начальные расстановки ═══ -->
+<div id="controls">
+    <button class="ctrl-btn" data-action="new">
+        <img src="https://dagazproject.github.io/rubik/images/3x3x3/0000.png" alt="">
+    </button>
+    <button class="ctrl-btn" data-action="shuffle">
+        <img src="https://dagazproject.github.io/rubik/images/3x3x3/0099.png" alt="">
+    </button>
+    <button class="ctrl-btn" data-action="setup" data-setup="?setup=0:1+3;9:1;0:1+4;16:1;0:1;15:1;;15:1;0:1;16:1;0:1+4;9:1;0:1+3;&turn=0"><img src="https://dagazproject.github.io/rubik/images/3x3x3/0001.png" alt=""></button>
+    <button class="ctrl-btn" data-action="setup" data-setup="?setup=0:1;23:1;0:1;20:1;3:1;20:1;0:1;23:1;0:1;3:1;20:1;3:1;23:1;;23:1;3:1;20:1;3:1;0:1;23:1;0:1;20:1;3:1;20:1;0:1;23:1;0:1;&turn=0"><img src="https://dagazproject.github.io/rubik/images/3x3x3/0002.png" alt=""></button>
+    <button class="ctrl-btn" data-action="setup" data-setup="?setup=0:1;3:1+2;0:1;3:1+2;0:1;3:1;13:1;3:1;7:1;;16:1;3:1;9:1;3:1+2;0:1;3:1;0:1;3:1;0:1;3:1+1;&turn=0"><img src="https://dagazproject.github.io/rubik/images/3x3x3/0003.png" alt=""></button>
+    <button class="ctrl-btn" data-action="setup" data-setup="?setup=3:1;0:1+2;3:1;0:1+2;3:1+1;13:1;3:1;7:1;;16:1;3:1;9:1;3:1;0:1+1;3:1;0:1;3:1;0:1;3:1;0:1+1;&turn=0"><img src="https://dagazproject.github.io/rubik/images/3x3x3/0004.png" alt=""></button>
+    <button class="ctrl-btn" data-action="setup" data-setup="?setup=3:1;0:1;3:1;0:1+2;3:1;0:1;3:1;0:1;20:1;0:1;23:1;;23:1;0:1;20:1;0:1;3:1;0:1;3:1;0:1+2;3:1;0:1;3:1;&turn=0"><img src="https://dagazproject.github.io/rubik/images/3x3x3/0005.png" alt=""></button>
+    <button class="ctrl-btn" data-action="setup" data-setup="?setup=19:1;0:1;19:1;0:1;3:1;0:1;19:1;0:1;19:1;0:1+3;;0:1+3;19:1;0:1;19:1;0:1;3:1;0:1;19:1;0:1;19:1;&turn=0"><img src="https://dagazproject.github.io/rubik/images/3x3x3/0006.png" alt=""></button>
+    <button class="ctrl-btn" data-action="setup" data-setup="?setup=3:1+2;20:1;3:1;20:1;3:1+2;0:1;3:1;0:1;20:1;;20:1;0:1;3:1;0:1;3:1+2;20:1;3:1;20:1;3:1+2;&turn=0"><img src="https://dagazproject.github.io/rubik/images/3x3x3/0007.png" alt=""></button>
+    <button class="ctrl-btn" data-action="setup" data-setup="?setup=20:1;23:1;20:1;14:1+2;20:1;23:1;20:1+1;23:1;20:1;14:1;;14:1;20:1;23:1;20:1+1;23:1;20:1;14:1+2;20:1;23:1;20:1;&turn=0"><img src="https://dagazproject.github.io/rubik/images/3x3x3/0008.png" alt=""></button>
+    <button class="ctrl-btn" data-action="setup" data-setup="?setup=21:1;0:1+6;21:1+1;0:1+2;;0:1+2;21:1+1;0:1+6;21:1;&turn=0"><img src="https://dagazproject.github.io/rubik/images/3x3x3/0009.png" alt=""></button>
+    <button class="ctrl-btn" data-action="setup" data-setup="?setup=0:1;3:1+1;23:1;3:1;23:1+1;3:1;20:1+3;23:1;;23:1;20:1+3;3:1;23:1+1;3:1;23:1;3:1+1;0:1;&turn=0"><img src="https://dagazproject.github.io/rubik/images/3x3x3/0010.png" alt=""></button>
+    <button class="ctrl-btn" data-action="setup" data-setup="?setup=5:1;0:1+11;;0:1+11;5:1;&turn=0"><img src="https://dagazproject.github.io/rubik/images/3x3x3/0011.png" alt=""></button>
+    <button class="ctrl-btn" data-action="setup" data-setup="?setup=0:1+1;5:1;0:1+1;5:1+3;0:1+1;5:1;0:1;;0:1;5:1;0:1+1;5:1+3;0:1+1;5:1;0:1+1;&turn=0"><img src="https://dagazproject.github.io/rubik/images/3x3x3/0012.png" alt=""></button>
+    <button class="ctrl-btn" data-action="setup" data-setup="?setup=8:1;0:1;5:1;0:1+1;5:1+3;0:1+1;5:1;0:1;;16:1;5:1;9:1;0:1;5:1+3;0:1+1;5:1;0:1;8:1;&turn=0"><img src="https://dagazproject.github.io/rubik/images/3x3x3/0013.png" alt=""></button>
+    <button class="ctrl-btn" data-action="setup" data-setup="?setup=0:1;9:1;8:1;2:1;0:1;8:1+3;16:1;13:1;8:1;16:1;;7:1;8:1;0:1;16:1;8:1+3;2:1+1;8:1;9:1;0:1;&turn=0"><img src="https://dagazproject.github.io/rubik/images/3x3x3/0014.png" alt=""></button>
+    <button class="ctrl-btn" data-action="setup" data-setup="?setup=22:1;0:1;22:1+1;0:1;22:1+1;0:1;22:1;0:1+1;22:1;0:1;;23:1;22:1;20:1;0:1;22:1+2;0:1+2;22:1+2;&turn=0"><img src="https://dagazproject.github.io/rubik/images/3x3x3/0015.png" alt=""></button>
+    <button class="ctrl-btn" data-action="setup" data-setup="?setup=5:1+3;0:1+1;5:1;0:1;5:1+1;9:1;0:1;7:1;;0:1+2;5:1+1;0:1;5:1;0:1+1;5:1+3;&turn=0"><img src="https://dagazproject.github.io/rubik/images/3x3x3/0016.png" alt=""></button>
+    <button class="ctrl-btn" data-action="setup" data-setup="?setup=0:1+1;8:1;0:1+2;8:1+2;0:1+1;8:1;0:1;;0:1+3;8:1;0:1;8:1+1;0:1+1;8:1;0:1+1;&turn=0"><img src="https://dagazproject.github.io/rubik/images/3x3x3/0017.png" alt=""></button>
+</div>
 
 <div id="errors"></div>
 <div id="loading">Загрузка…</div>
@@ -100,12 +154,12 @@
 
 <script src="https://dagazproject.github.io/common-scripts/3d-app.js"></script>
 
-<!-- ========== Инициализация Telegram + диагностика + защита от перекоса ========== -->
+<!-- ========== Инициализация Telegram + кнопки + диагностика ========== -->
 <script>
 (function() {
     'use strict';
 
-    // 1. Telegram WebApp
+    // 1. Telegram
     if (window.Telegram && Telegram.WebApp) {
         try {
             Telegram.WebApp.ready();
@@ -115,16 +169,14 @@
         } catch (_) {}
     }
 
-    // 2. alert → showAlert (Bot API ≥ 6.1)
+    // 2. alert → showAlert
     var _alert = window.alert.bind(window);
     window.alert = function(msg) {
         var text = String(msg == null ? '' : msg);
         try {
             var wa = window.Telegram && window.Telegram.WebApp;
-            if (wa &&
-                typeof wa.isVersionAtLeast === 'function' &&
-                wa.isVersionAtLeast('6.1') &&
-                typeof wa.showAlert === 'function') {
+            if (wa && typeof wa.isVersionAtLeast === 'function' &&
+                wa.isVersionAtLeast('6.1') && typeof wa.showAlert === 'function') {
                 wa.showAlert(text);
                 return;
             }
@@ -132,7 +184,7 @@
         _alert(text);
     };
 
-    // 3. Отключаем авто-переходы при победе
+    // 3. Отключаем авто-переходы
     Dagaz.Model.progressive    = false;
     Dagaz.Model.progressiveUrl = null;
     Dagaz.Model.continue       = function() { return null; };
@@ -145,63 +197,102 @@
     }
     window.addEventListener('error', function(e) {
         showError('❌ ' + (e.message || e.error) +
-                  (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''));
+            (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''));
     });
     window.addEventListener('unhandledrejection', function(e) {
         showError('❌ Promise: ' + (e.reason && e.reason.message || e.reason));
     });
 
-    // 5. Проверка загрузки картинок
-    document.querySelectorAll('img').forEach(function(img) {
-        img.addEventListener('error', function() {
-            showError('🖼️ 404: ' + img.src);
+    // 5. shuffleGame — 25 случайных ходов из solved-состояния
+    Dagaz.Controller.shuffleGame = function() {
+        var app = Dagaz.Controller.app;
+        if (!app || !app.board || !app.design) return;
+
+        var N = 25;
+        var board = Dagaz.Model.getInitBoard();
+
+        try {
+            for (var i = 0; i < N; i++) {
+                delete board.moves;
+                board.generate(app.design);
+                if (!board.moves || board.moves.length === 0) break;
+
+                var valid = [];
+                for (var j = 0; j < board.moves.length; j++) {
+                    if (!board.moves[j].isPass()) valid.push(board.moves[j]);
+                }
+                if (valid.length === 0) break;
+
+                var m = valid[Math.floor(Math.random() * valid.length)];
+                board = board.apply(m);
+            }
+        } catch (e) {
+            console.warn('shuffle failed:', e);
+            return;
+        }
+
+        app.board = board;
+        if (app.view && typeof app.view.sync === 'function') {
+            app.view.sync(board);
+        } else if (app.view && typeof app.view.reInit === 'function') {
+            app.view.reInit(board);
+        }
+        if (app.view && typeof app.view.invalidate === 'function') {
+            app.view.invalidate();
+        }
+    };
+
+    // 6. loadGame — перезагрузка с новым setup (сохраняем hash Telegram)
+    Dagaz.Controller.loadGame = function(queryString) {
+        var path = window.location.pathname;
+        var hash = window.location.hash || '';
+        var safe = queryString;
+        window.location.replace(path + safe + hash);
+    };
+
+    // 7. Обработчик кнопок
+    function runControl(btn) {
+        var action = btn.dataset.action;
+        try {
+            if (action === 'new') {
+                var wa = window.Telegram && window.Telegram.WebApp;
+                Dagaz.Controller.newGame();
+            } else if (action === 'shuffle') {
+                Dagaz.Controller.shuffleGame();
+                if (window.Telegram?.WebApp?.HapticFeedback) {
+                    try { Telegram.WebApp.HapticFeedback.impactOccurred('medium'); } catch(_){}
+                }
+            } else if (action === 'setup') {
+                Dagaz.Controller.loadGame(btn.dataset.setup);
+            }
+        } catch (e) {
+            showError('❌ ' + (e && e.message || e));
+        }
+    }
+
+    document.querySelectorAll('.ctrl-btn').forEach(function(btn) {
+        btn.addEventListener('click', function(ev) {
+            ev.preventDefault();
+            runControl(btn);
         });
+        btn.addEventListener('mousedown', function(e) { e.preventDefault(); });
     });
 
-    // 6. Скрываем «Загрузка…» когда движок запустился
+    // 8. Скрываем загрузку
     var loadingEl = document.getElementById('loading');
     var checks = 0;
     var iv = setInterval(function() {
         var app = window.Dagaz && Dagaz.Controller && Dagaz.Controller.app;
-
         if (app && app.board && app.view) {
             loadingEl.classList.add('hide');
             clearInterval(iv);
-            ensureSquareCamera();
             return;
         }
-
         if (++checks > 150) {
             loadingEl.classList.add('hide');
             clearInterval(iv);
         }
     }, 100);
-
-    // 7. Страховка: если по какой-то причине camera.aspect ≠ 1
-    //    (например, движок вычислил его до нашей подгонки размеров),
-    //    принудительно делаем его 1 — куб останется кубом.
-    function ensureSquareCamera() {
-        var app = window.Dagaz && Dagaz.Controller && Dagaz.Controller.app;
-        if (!app || !app.view) return;
-        var cam = app.view.camera;
-        if (!cam) return;
-        if (Math.abs(cam.aspect - 1) > 0.01) {
-            cam.aspect = 1;
-            if (typeof cam.updateProjectionMatrix === 'function') {
-                cam.updateProjectionMatrix();
-            }
-        }
-    }
-
-    window.addEventListener('resize', function() {
-        // Движок может пересчитать aspect по изменившимся размерам —
-        // возвращаем его к 1 и повторяем на следующем тике.
-        requestAnimationFrame(ensureSquareCamera);
-        setTimeout(ensureSquareCamera, 200);
-    });
-    window.addEventListener('orientationchange', function() {
-        setTimeout(ensureSquareCamera, 300);
-    });
 })();
 </script>
 
