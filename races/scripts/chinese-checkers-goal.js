@@ -119,9 +119,9 @@ Dagaz.Model.CheckInvariants = function(board) {
           }
       });
   });
-  if (moves.length > 0) {
+/*if (moves.length > 0) {
       board.moves = moves;
-  }
+  }*/
   CheckInvariants(board);
 }
 
