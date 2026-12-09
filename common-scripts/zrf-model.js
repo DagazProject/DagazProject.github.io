@@ -789,7 +789,8 @@ ZrfDesign.prototype.setup = function(player, piece, pos, selector, attrs) {
   }
 }
 
-ZrfDesign.prototype.goal = function(n, player, piece, pos) {
+ZrfDesign.prototype.goal = function(n, player, piece, pos, stage) {
+  if (_.isUndefined(stage)) stage = 0;
   var o = Dagaz.find(this.playerNames, player);
   if (_.isUndefined(this.goals[o])) {
       this.goals[o] = [];
@@ -797,6 +798,7 @@ ZrfDesign.prototype.goal = function(n, player, piece, pos) {
   this.goals[o].push({
       num: n,
       piece: Dagaz.find(this.pieceNames, piece),
+      stage: stage,
       positions: pos
   });
 }
@@ -809,7 +811,7 @@ ZrfDesign.prototype.getGoalPositions = function(player, pieces) {
   if (!_.isUndefined(this.goals[player])) {
       return _.chain(this.goals[player])
        .filter(function(goal) {
-            return goal.num == 0;
+            return (goal.num == 0) && (goal.stage == 0);
         })
        .filter(function(goal) {
             return _.indexOf(pieces, goal.piece) >= 0;
@@ -1762,7 +1764,11 @@ ZrfBoard.prototype.traceMoves = function() {
 Dagaz.Model.checkGoals = function(design, board, player) {
   var r = null;
   _.each(_.keys(design.goals), function(p) {
-      var groups = _.groupBy(design.goals[p], function(goal) {
+      var stage0Goals = _.filter(design.goals[p], function(goal) {
+          return _.isUndefined(goal.stage) || (goal.stage == 0);
+      });
+      if (stage0Goals.length == 0) return;
+      var groups = _.groupBy(stage0Goals, function(goal) {
           return goal.num;
       });
       var goals  = _.map(_.keys(groups), function(num) {
@@ -1782,8 +1788,19 @@ Dagaz.Model.checkGoals = function(design, board, player) {
                 }, true)) return true;
           return acc;
       }, false); 
+
       if (s) {
-          r = (p == player) ? 1: -1; 
+          var hasRemaining = _.some(design.goals[p], function(goal) {
+              return goal.stage > 0;
+          });
+          if (hasRemaining) {
+              _.each(design.goals[p], function(goal) {
+                  goal.stage--;
+              });
+              design.stageAdvanced = true;
+          } else {
+              r = (p == player) ? 1 : -1; 
+          }
       }
   });
   return r;
