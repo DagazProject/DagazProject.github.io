@@ -8,44 +8,63 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
     <style>
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        html, body {
-            margin: 0; padding: 0;
-            background: #1a1a2e;
-            color: #e8e8f0;
-            font-family: system-ui, -apple-system, sans-serif;
-            min-height: 100vh;
-            overscroll-behavior: contain;
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-            padding: 10px;
-        }
-        #Canvas {
-            display: block;
-            border-radius: 10px;
-            background: #ffffff;
-            box-shadow: 0 4px 20px rgba(0,0,0,.4);
-            touch-action: manipulation;
-            image-rendering: pixelated;
-        }
-        /* Кнопки управления скрыты, но существуют в DOM для session-manager.js */
-        #undo, #redo, #sound { display: none !important; }
-        /* Панель ошибок для отладки */
-        #errors {
-            display: none;
-            position: fixed;
-            top: 10px; left: 10px; right: 10px;
-            padding: 10px;
-            background: #4a1a1a;
-            border: 1px solid #a44;
-            border-radius: 8px;
-            font-size: 12px;
-            font-family: monospace;
-            white-space: pre-wrap;
-            color: #ffb0b0;
-            z-index: 100;
-        }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+        margin: 0; padding: 0;
+        width: 100%; height: 100%;
+        background: #1a1a2e;
+        color: #e8e8f0;
+        font-family: system-ui, -apple-system, sans-serif;
+        overflow: hidden;
+        overscroll-behavior: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    /* Контейнер на весь экран, центрирует холст */
+    .center-body {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #canvasFit, #cc2 {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    #Canvas {
+        display: block;
+        border-radius: 10px;
+        background: #ffffff;
+        box-shadow: 0 4px 20px rgba(0,0,0,.4);
+        touch-action: manipulation;
+        image-rendering: pixelated;
+        /* Реальные width/height выставляет скрипт ниже (fitCanvas) */
+    }
+
+    /* Кнопки управления скрыты, но существуют в DOM для session-manager.js */
+    #undo, #redo, #sound { display: none !important; }
+
+    /* Панель ошибок для отладки */
+    #errors {
+        display: none;
+        position: fixed;
+        top: 10px; left: 10px; right: 10px;
+        padding: 10px;
+        background: #4a1a1a;
+        border: 1px solid #a44;
+        border-radius: 8px;
+        font-size: 12px;
+        font-family: monospace;
+        white-space: pre-wrap;
+        color: #ffb0b0;
+        z-index: 100;
+    }
     </style>
 </head>
 <body>
@@ -55,7 +74,7 @@
         <div class="cc2" id="cc2">
             <!-- Скрытые элементы, которых ожидает session-manager.js -->
             <a id="undo"  style="display:none">↶</a>
-            <a id="sound" style="display:none">������</a>
+            <a id="sound" style="display:none">🔊</a>
             <a id="redo"  style="display:none">↷</a>
             <canvas id="Canvas" width="484" height="1000" class="canvas-body">Broken canvas…</canvas>
         </div>
@@ -169,6 +188,73 @@
     if (Dagaz.Controller) {
         Dagaz.Controller.go = function () {};   // no-op
     }
+})();
+</script>
+
+<!-- ========== Масштабирование холста под размер окна ========== -->
+<script>
+(function () {
+    'use strict';
+
+    var canvas  = document.getElementById('Canvas');
+    var BASE_W  = parseInt(canvas.getAttribute('width'), 10)  || 484;
+    var BASE_H  = parseInt(canvas.getAttribute('height'), 10) || 1000;
+    var MARGIN  = 6;        // небольшой отступ от краёв экрана
+    var rafId   = 0;
+
+    // Доступная область: учитываем visualViewport и Telegram WebApp
+    function viewportSize() {
+        var vv = window.visualViewport;
+        var w  = Math.floor(vv ? vv.width  : document.documentElement.clientWidth);
+        var h  = Math.floor(vv ? vv.height : document.documentElement.clientHeight);
+        var tg = window.Telegram && window.Telegram.WebApp;
+        if (tg) {
+            var th = tg.viewportStableHeight || tg.viewportHeight;
+            if (th) h = Math.min(h, Math.floor(th));
+        }
+        return { w: w, h: h };
+    }
+
+    function fit() {
+        rafId = 0;
+        var vp     = viewportSize();
+        var availW = Math.max(1, vp.w - MARGIN * 2);
+        var availH = Math.max(1, vp.h - MARGIN * 2);
+
+        // Один и тот же коэффициент для обеих осей → пропорции не искажаются
+        var scale = Math.min(availW / BASE_W, availH / BASE_H);
+
+        canvas.style.width  = Math.max(1, Math.floor(BASE_W * scale)) + 'px';
+        canvas.style.height = Math.max(1, Math.floor(BASE_H * scale)) + 'px';
+
+        // Обновляем кэш координат Dagaz, чтобы клики/тапы попадали точно в плитки
+        if (window.Dagaz && Dagaz.View && typeof Dagaz.View === 'object') {
+            try { Dagaz.View.rect = canvas.getBoundingClientRect(); } catch (e) {}
+        }
+    }
+
+    function schedule() {
+        if (rafId) return;
+        rafId = window.requestAnimationFrame
+            ? requestAnimationFrame(fit)
+            : setTimeout(fit, 16);
+    }
+
+    window.addEventListener('resize', schedule);
+    window.addEventListener('orientationchange', function () { setTimeout(fit, 150); });
+
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', schedule);
+        window.visualViewport.addEventListener('scroll', schedule);
+    }
+    if (window.Telegram && Telegram.WebApp && Telegram.WebApp.onEvent) {
+        try { Telegram.WebApp.onEvent('viewportChanged', schedule); } catch (e) {}
+    }
+
+    // Первичная подгонка и подгонка после полной загрузки (картинки плиток)
+    fit();
+    if (document.readyState === 'complete') fit();
+    else window.addEventListener('load', fit);
 })();
 </script>
 
