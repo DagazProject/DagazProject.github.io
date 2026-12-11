@@ -9,7 +9,7 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
     <style>
-        * { box-sizing: border-box; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         html, body {
             margin: 0;
             padding: 0;
@@ -26,14 +26,6 @@
             padding: 10px 10px 20px;
             gap: 8px;
         }
-        /* Центрированная надпись СВЕРХУ */
-        .section-menu {
-            font-size: 14px;
-            color: #8ab4f8;
-            text-align: center;
-            width: 100%;
-            margin-bottom: 4px;
-        }
         #Canvas {
             width: 100%;
             max-width: 450px;
@@ -45,7 +37,64 @@
             box-shadow: 0 4px 20px rgba(0,0,0,.5);
             touch-action: manipulation;
         }
-        /* Индикатор загрузки */
+
+        /* ── Панель выбора расстановки ───────────────────── */
+        #level-caption {
+            font-size: 13px;
+            color: #8ab4f8;
+            text-align: center;
+            width: 100%;
+            max-width: 450px;
+            margin-top: 8px;
+            margin-bottom: 2px;
+        }
+        #level-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, 40px);
+            gap: 4px;
+            justify-content: center;
+            width: 100%;
+            max-width: 450px;
+        }
+        .level-btn {
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            margin: 0;
+            background: #2d3561;
+            border: 1px solid #4a5480;
+            border-radius: 6px;
+            cursor: pointer;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform .06s, background .1s, border-color .1s;
+            touch-action: manipulation;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            color: #8ab4f8;
+        }
+        .level-btn:active {
+            background: #4a5480;
+            transform: scale(.92);
+        }
+        .level-btn.active {
+            border: 2px solid #8ab4f8;
+            box-shadow: 0 0 8px rgba(138, 180, 248, .6);
+        }
+        /* Иконка вписывается в квадрат 40×40 (с учётом 1px рамки),
+           пропорции сохраняются, картинка центрируется */
+        .level-btn img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            object-position: center;
+            pointer-events: none;
+        }
+
         #loading {
             position: fixed;
             inset: 0;
@@ -59,7 +108,7 @@
             transition: opacity .3s;
         }
         #loading.hide { opacity: 0; pointer-events: none; }
-        /* Панель ошибок */
+
         #errors {
             display: none;
             width: 100%;
@@ -88,14 +137,15 @@
 <!-- ========== Интерфейс ========== -->
 <canvas id="Canvas" width="363" height="373">Broken canvas...</canvas>
 
-<div id="errors"></div>
+<div id="level-caption">Расстановка</div>
+<div id="level-grid"></div>
 
+<div id="errors"></div>
 <div id="loading">Загрузка…</div>
 
 <!-- ========== Скрипты (порядок важен) ========== -->
 <script src="https://dagazproject.github.io/underscore/underscore-min.js"></script>
 
-<!-- движок Dagaz (пути, которые точно работают) -->
 <script src="https://dagazproject.github.io/common-scripts/dagaz.js"></script>
 <script src="https://dagazproject.github.io/common-scripts/zrf-model.js"></script>
 <script src="https://dagazproject.github.io/common-scripts/zobrist.js"></script>
@@ -105,7 +155,6 @@
 <script src="https://dagazproject.github.io/common-scripts/random-ai.js"></script>
 <script src="https://dagazproject.github.io/common-scripts/heuristic-ai-v3.js"></script>
 
-<!-- специфика Pasang -->
 <script src="https://dagazproject.github.io/pasang/scripts/pasang-goal.js"></script>
 <script src="https://dagazproject.github.io/pasang/scripts/pasang-spark.js"></script>
 <script src="https://dagazproject.github.io/pasang/scripts/pasang-invariant.js"></script>
@@ -113,50 +162,44 @@
 <script src="https://dagazproject.github.io/pasang/scripts/pasang-restriction.js"></script>
 <script src="https://dagazproject.github.io/pasang/scripts/pasang.js"></script>
 
-<!-- контроллер, который сам всё стартует -->
 <script src="https://dagazproject.github.io/common-scripts/app-v2.js"></script>
 
-<!-- ========== Инициализация Telegram + диагностика ========== -->
+<!-- ========== Инициализация Telegram + кнопки переключения ========== -->
 <script>
 (function() {
     'use strict';
 
-    // 1. Инициализация Telegram WebApp
+    // 1. Telegram WebApp
     if (window.Telegram && Telegram.WebApp) {
         try {
             Telegram.WebApp.ready();
             Telegram.WebApp.expand();
-            Telegram.WebApp.setHeaderColor('#1a1a2e');
-            Telegram.WebApp.setBackgroundColor('#1a1a2e');
+            if (Telegram.WebApp.setHeaderColor)     Telegram.WebApp.setHeaderColor('#1a1a2e');
+            if (Telegram.WebApp.setBackgroundColor) Telegram.WebApp.setBackgroundColor('#1a1a2e');
         } catch (_) {}
     }
 
-    // 2. Заменяем alert на нативный диалог Telegram (только если он реально поддерживается)
+    // 2. alert → showAlert
     var _alert = window.alert.bind(window);
     window.alert = function(msg) {
         var text = String(msg == null ? '' : msg);
         try {
             var wa = window.Telegram && window.Telegram.WebApp;
-            // showAlert опирается на showPopup, который появился только в Bot API 6.1
-            if (wa &&
-                typeof wa.isVersionAtLeast === 'function' &&
-                wa.isVersionAtLeast('6.1') &&
-                typeof wa.showAlert === 'function') {
+            if (wa && typeof wa.isVersionAtLeast === 'function' &&
+                wa.isVersionAtLeast('6.1') && typeof wa.showAlert === 'function') {
                 wa.showAlert(text);
                 return;
             }
-        } catch (_) {
-            // если что-то пошло не так — молча уходим в fallback
-        }
+        } catch (_) {}
         _alert(text);
     };
 
-    // 3. Отключаем авто-переходы при победе
+    // 3. Отключаем авто-переходы
     Dagaz.Model.progressive    = false;
     Dagaz.Model.progressiveUrl = null;
     Dagaz.Model.continue       = function() { return null; };
 
-    // 4. Диагностика: собираем ошибки и показываем на странице
+    // 4. Диагностика
     var errorsEl = document.getElementById('errors');
     function showError(msg) {
         errorsEl.style.display = 'block';
@@ -164,38 +207,176 @@
     }
     window.addEventListener('error', function(e) {
         showError('❌ ' + (e.message || e.error) +
-                  (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''));
+            (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''));
     });
     window.addEventListener('unhandledrejection', function(e) {
         showError('❌ Promise: ' + (e.reason && e.reason.message || e.reason));
     });
 
-    // 5. Проверяем, что все изображения реально загрузились
-    var imgs = document.querySelectorAll('img');
-    var broken = [];
-    imgs.forEach(function(img) {
+    // 5. Проверка загрузки картинок Pasang (только доска и фишки)
+    ['Board','BlueKa','RedKa','NBlack','NWhite','Ko'].forEach(function(id) {
+        var img = document.getElementById(id);
+        if (!img) return;
         img.addEventListener('error', function() {
-            broken.push(img.id || img.src);
             showError('🖼️ 404: ' + img.src);
         });
     });
 
-    // 6. Прячем «Загрузка…», когда канвас что-то отрисовал
+    // 6. Скрываем «Загрузка…»
     var loadingEl = document.getElementById('loading');
     var checks = 0;
     var iv = setInterval(function() {
-        // если движок инициализировался и холст получил контент
         if (window.Dagaz && Dagaz.Controller && Dagaz.Controller.app &&
             Dagaz.Controller.app.view && Dagaz.Controller.app.view.allDone) {
             loadingEl.classList.add('hide');
             clearInterval(iv);
         }
-        // через 8 секунд принудительно скрываем, чтобы не висело вечно
         if (++checks > 80) {
             loadingEl.classList.add('hide');
             clearInterval(iv);
         }
     }, 100);
+
+    // ════════════════════════════════════════════════════════════
+    //  7. Кнопки переключения расстановок (selector 1–39)
+    // ════════════════════════════════════════════════════════════
+    var TOTAL_LEVELS = 39;
+
+    // Какой selector сейчас активен — из URL (?selector=N) или по умолчанию 1
+    var CURRENT = (function () {
+        var m = window.location.search.match(/[?&]selector=(\d+)/);
+        var n = m ? +m[1] : 1;
+        if (n < 1) n = 1;
+        if (n > TOTAL_LEVELS) n = TOTAL_LEVELS;
+        return n;
+    })();
+
+    /* Очистка сохранённого состояния игры перед переключением уровня */
+    function clearStoredState() {
+        // 1) Штатный хук Dagaz: именно его вызывает newGame()
+        try {
+            if (window.Dagaz && Dagaz.Controller &&
+                typeof Dagaz.Controller.clearGame === 'function') {
+                Dagaz.Controller.clearGame();
+            }
+        } catch (_) { /* no-op */ }
+
+        // 2) Страховка: чистим ключи dagaz.* в localStorage и sessionStorage.
+        //    Камеру (dagaz.camera) НЕ трогаем — она привязана к 3D-играм,
+        //    для Pasang её вообще нет, так что просто не мешаем другим.
+        try {
+            for (var i = localStorage.length - 1; i >= 0; i--) {
+                var k = localStorage.key(i);
+                if (k && k.indexOf('dagaz.') === 0 && k !== 'dagaz.camera') {
+                    localStorage.removeItem(k);
+                }
+            }
+        } catch (_) {}
+
+        try {
+            for (var j = sessionStorage.length - 1; j >= 0; j--) {
+                var sk = sessionStorage.key(j);
+                if (sk && sk.indexOf('dagaz.') === 0) {
+                    sessionStorage.removeItem(sk);
+                }
+            }
+        } catch (_) {}
+    }
+
+    /* Перезагрузка с новым selector. Остальные параметры URL (в т.ч.
+       tgWebAppData в search или hash) сохраняются, чтобы не потерять
+       сессию Telegram. */
+    function loadSelector(n) {
+        // Сначала полностью стираем сохранённую партию, иначе после
+        // перезагрузки session-manager восстановит старое поле раньше,
+        // чем применится ?selector=N.
+        clearStoredState();
+
+        var path   = window.location.pathname;
+        var search = window.location.search || '';
+        var hash   = window.location.hash || '';
+
+        var parts = search.replace(/^\?/, '').split('&').filter(function (p) {
+            return p && !/^selector=/.test(p);
+        });
+        parts.push('selector=' + n);
+
+        window.location.replace(path + '?' + parts.join('&') + hash);
+    }
+
+    /* Подтверждение перед началом новой игры */
+    function confirmLoadSelector(n) {
+        var question = 'Начать новую игру?';
+        var wa = window.Telegram && window.Telegram.WebApp;
+
+        // Bot API ≥ 6.2: асинхронный showConfirm с колбэком
+        if (wa && typeof wa.isVersionAtLeast === 'function' &&
+            wa.isVersionAtLeast('6.2') &&
+            typeof wa.showConfirm === 'function') {
+            try {
+                wa.showConfirm(question, function (ok) {
+                    if (ok) {
+                        Dagaz.Controller.clearGame();
+                        loadSelector(n);
+                    }
+                });
+                return;
+            } catch (_) {}
+        }
+
+        // Fallback: нативный confirm
+        if (window.confirm(question)) loadSelector(n);
+    }
+
+    /* Построение сетки 39 кнопок 40×40 */
+    function buildLevelGrid() {
+        var grid = document.getElementById('level-grid');
+        var frag = document.createDocumentFragment();
+
+        for (var i = 1; i <= TOTAL_LEVELS; i++) {
+            (function (n) {
+                var nn = n < 10 ? '0' + n : '' + n;
+                var btn = document.createElement('button');
+                btn.className = 'level-btn';
+                btn.type = 'button';
+                btn.dataset.selector = n;
+                btn.title = 'Расстановка ' + n;
+
+                if (n === CURRENT) btn.classList.add('active');
+
+                var img = document.createElement('img');
+                img.alt = '';
+                img.src = 'https://dagazproject.github.io/upload/pasang-' + nn + '.png';
+
+                // Fallback 1: без ведущего нуля
+                img.onerror = function () {
+                    if (!img.dataset.triedUnpadded) {
+                        img.dataset.triedUnpadded = '1';
+                        img.src = 'https://dagazproject.github.io/upload/pasang-' + n + '.png';
+                        return;
+                    }
+                    // Fallback 2: только номер
+                    img.onerror = null;
+                    img.style.display = 'none';
+                    btn.textContent = n;
+                };
+
+                btn.appendChild(img);
+
+                btn.addEventListener('click', function (ev) {
+                    ev.preventDefault();
+                    confirmLoadSelector(n);
+                });
+                btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+
+                frag.appendChild(btn);
+            })(i);
+        }
+
+        grid.appendChild(frag);
+    }
+
+    buildLevelGrid();
 })();
 </script>
 
