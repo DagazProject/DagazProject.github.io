@@ -25,6 +25,12 @@ ZRF = {
     VERIFY:        20
 };
 
+if (!_.isUndefined(Dagaz.Controller.addSound)) {
+    Dagaz.Controller.addSound(0, "../sounds/card.ogg", true);
+    Dagaz.Controller.addSound(2,  "../sounds/win.wav", true);
+    Dagaz.Controller.addSound(3,  "../sounds/win.wav", true);
+}
+
 Dagaz.Model.BuildDesign = function(design) {
     design.checkVersion("z2j", "2");
     design.checkVersion("animate-captures", "false");
@@ -33,15 +39,16 @@ Dagaz.Model.BuildDesign = function(design) {
     design.checkVersion("show-blink", "false");
     design.checkVersion("shared-pieces", "true");
 
-    design.addDirection("next");
-    design.addDirection("up");
-    design.addDirection("down");
+    design.addDirection("next"); // 0
+    design.addDirection("up");   // 1
+    design.addDirection("down"); // 2
 
-    design.addPlayer("Diamonds", [0, 2, 1]);
+    design.addPlayer("Diamonds", [0, 1, 2]);
     design.addPlayer("Clubs", [0, 1, 2]);
     design.addPlayer("Hearts", [0, 1, 2]);
     design.addPlayer("Spades", [0, 1, 2]);
     design.addPlayer("You", [0, 1, 2]);
+    design.addTurn(5);
 
     design.addPosition("a19", [6, 0, 6]);
     design.addPosition("b19", [6, 0, 6]);
@@ -164,172 +171,24 @@ Dagaz.Model.BuildDesign = function(design) {
     design.addPosition("e0", [-113, -6, 0]);
     design.addPosition("f0", [0, -6, 0]);
 
-    design.addCommand(0, ZRF.FUNCTION,	24);	// from
-    design.addCommand(0, ZRF.PROMOTE,	1);	// O1
-    design.addCommand(0, ZRF.FUNCTION,	25);	// to
-    design.addCommand(0, ZRF.FUNCTION,	28);	// end
-
-    design.addCommand(1, ZRF.FUNCTION,	24);	// from
-    design.addCommand(1, ZRF.PARAM,	0);	// $1
-    design.addCommand(1, ZRF.FUNCTION,	21);	// position
-    design.addCommand(1, ZRF.ON_BOARD_DIR,	0);	// name
-    design.addCommand(1, ZRF.FUNCTION,	0);	// not
-    design.addCommand(1, ZRF.IF,	10);
-    design.addCommand(1, ZRF.FUNCTION,	1);	// empty?
-    design.addCommand(1, ZRF.FUNCTION,	0);	// not
-    design.addCommand(1, ZRF.IF,	4);
-    design.addCommand(1, ZRF.FORK,	3);
-    design.addCommand(1, ZRF.FUNCTION,	25);	// to
-    design.addCommand(1, ZRF.FUNCTION,	28);	// end
-    design.addCommand(1, ZRF.PARAM,	1);	// $2
-    design.addCommand(1, ZRF.FUNCTION,	22);	// navigate
-    design.addCommand(1, ZRF.JUMP,	-11);
-    design.addCommand(1, ZRF.FUNCTION,	1);	// empty?
-    design.addCommand(1, ZRF.FUNCTION,	20);	// verify
-    design.addCommand(1, ZRF.FUNCTION,	25);	// to
-    design.addCommand(1, ZRF.FUNCTION,	28);	// end
-
-    design.addCommand(2, ZRF.FUNCTION,	24);	// from
-    design.addCommand(2, ZRF.PROMOTE,	3);	// O2
-    design.addCommand(2, ZRF.FUNCTION,	25);	// to
-    design.addCommand(2, ZRF.FUNCTION,	28);	// end
-
-    design.addCommand(3, ZRF.FUNCTION,	24);	// from
-    design.addCommand(3, ZRF.PROMOTE,	5);	// O3
-    design.addCommand(3, ZRF.FUNCTION,	25);	// to
-    design.addCommand(3, ZRF.FUNCTION,	28);	// end
-
-    design.addCommand(4, ZRF.FUNCTION,	24);	// from
-    design.addCommand(4, ZRF.PROMOTE,	7);	// O4
-    design.addCommand(4, ZRF.FUNCTION,	25);	// to
-    design.addCommand(4, ZRF.FUNCTION,	28);	// end
-
-    design.addCommand(5, ZRF.FUNCTION,	24);	// from
-    design.addCommand(5, ZRF.PROMOTE,	9);	// O5
-    design.addCommand(5, ZRF.FUNCTION,	25);	// to
-    design.addCommand(5, ZRF.FUNCTION,	28);	// end
-
-    design.addCommand(6, ZRF.FUNCTION,	24);	// from
-    design.addCommand(6, ZRF.PROMOTE,	11);	// O6
-    design.addCommand(6, ZRF.FUNCTION,	25);	// to
-    design.addCommand(6, ZRF.FUNCTION,	28);	// end
-
-    design.addCommand(7, ZRF.FUNCTION,	24);	// from
-    design.addCommand(7, ZRF.PROMOTE,	13);	// O7
-    design.addCommand(7, ZRF.FUNCTION,	25);	// to
-    design.addCommand(7, ZRF.FUNCTION,	28);	// end
-
-    design.addCommand(8, ZRF.FUNCTION,	24);	// from
-    design.addCommand(8, ZRF.PROMOTE,	15);	// O8
-    design.addCommand(8, ZRF.FUNCTION,	25);	// to
-    design.addCommand(8, ZRF.FUNCTION,	28);	// end
-
-    design.addCommand(9, ZRF.FUNCTION,	24);	// from
-    design.addCommand(9, ZRF.PROMOTE,	17);	// O9
-    design.addCommand(9, ZRF.FUNCTION,	25);	// to
-    design.addCommand(9, ZRF.FUNCTION,	28);	// end
-
-    design.addCommand(10, ZRF.FUNCTION,	24);	// from
-    design.addCommand(10, ZRF.PROMOTE,	19);	// O10
-    design.addCommand(10, ZRF.FUNCTION,	25);	// to
-    design.addCommand(10, ZRF.FUNCTION,	28);	// end
-
-    design.addCommand(11, ZRF.FUNCTION,	24);	// from
-    design.addCommand(11, ZRF.PROMOTE,	21);	// O11
-    design.addCommand(11, ZRF.FUNCTION,	25);	// to
-    design.addCommand(11, ZRF.FUNCTION,	28);	// end
-
-    design.addCommand(12, ZRF.FUNCTION,	24);	// from
-    design.addCommand(12, ZRF.PROMOTE,	23);	// O12
-    design.addCommand(12, ZRF.FUNCTION,	25);	// to
-    design.addCommand(12, ZRF.FUNCTION,	28);	// end
-
-    design.addCommand(13, ZRF.FUNCTION,	24);	// from
-    design.addCommand(13, ZRF.PROMOTE,	25);	// O13
-    design.addCommand(13, ZRF.FUNCTION,	25);	// to
-    design.addCommand(13, ZRF.FUNCTION,	28);	// end
-
-    design.addCommand(14, ZRF.FUNCTION,	24);	// from
-    design.addCommand(14, ZRF.PROMOTE,	26);	// P
-    design.addCommand(14, ZRF.FUNCTION,	25);	// to
-    design.addCommand(14, ZRF.FUNCTION,	28);	// end
-
-    design.addCommand(15, ZRF.FUNCTION,	24);	// from
-    design.addCommand(15, ZRF.PARAM,	0);	// $1
-    design.addCommand(15, ZRF.FUNCTION,	21);	// position
-    design.addCommand(15, ZRF.ON_BOARD_DIR,	0);	// name
-    design.addCommand(15, ZRF.FUNCTION,	0);	// not
-    design.addCommand(15, ZRF.IF,	10);
-    design.addCommand(15, ZRF.FORK,	3);
-    design.addCommand(15, ZRF.FUNCTION,	25);	// to
-    design.addCommand(15, ZRF.FUNCTION,	28);	// end
-    design.addCommand(15, ZRF.PARAM,	1);	// $2
-    design.addCommand(15, ZRF.FUNCTION,	22);	// navigate
-    design.addCommand(15, ZRF.JUMP,	-8);
-    design.addCommand(15, ZRF.FUNCTION,	25);	// to
-    design.addCommand(15, ZRF.FUNCTION,	28);	// end
-
-    design.addPiece("C1", 0);
-    design.addMove(0, 0, [], 0, 1);
-
-    design.addPiece("O1", 1);
-    design.addMove(1, 15, [3, 0], 3);
-
-    design.addPiece("C6", 2);
-    design.addMove(2, 6, [], 0, 1);
-
-    design.addPiece("O6", 3);
-    design.addMove(3, 1, [7, 0], 1);
-    design.addMove(3, 15, [3, 0], 3);
-
-    design.addPiece("C7", 4);
-    design.addMove(4, 7, [], 0, 1);
-
-    design.addPiece("O7", 5);
-    design.addMove(5, 1, [7, 0], 1);
-    design.addMove(5, 15, [3, 0], 3);
-
-    design.addPiece("C8", 6);
-    design.addMove(6, 8, [], 0, 1);
-
-    design.addPiece("O8", 7);
-    design.addMove(7, 1, [7, 0], 1);
-    design.addMove(7, 15, [3, 0], 3);
-
-    design.addPiece("C9", 8);
-    design.addMove(8, 9, [], 0, 1);
-
-    design.addPiece("O9", 9);
-    design.addMove(9, 1, [7, 0], 1);
-    design.addMove(9, 15, [3, 0], 3);
-
-    design.addPiece("C10", 10);
-    design.addMove(10, 10, [], 0, 1);
-
-    design.addPiece("O10", 11);
-    design.addMove(11, 1, [7, 0], 1);
-    design.addMove(11, 15, [3, 0], 3);
-
-    design.addPiece("C11", 12);
-    design.addMove(12, 11, [], 0, 1);
-
-    design.addPiece("O11", 13);
-    design.addMove(13, 1, [7, 0], 1);
-    design.addMove(13, 15, [3, 0], 3);
-
-    design.addPiece("C12", 14);
-    design.addMove(14, 12, [], 0, 1);
-
-    design.addPiece("O12", 15);
-    design.addMove(15, 1, [7, 0], 1);
-    design.addMove(15, 15, [3, 0], 3);
-
-    design.addPiece("C13", 16);
-    design.addMove(16, 13, [], 0, 1);
-
-    design.addPiece("O13", 17);
-    design.addMove(17, 1, [7, 0], 1);
-    design.addMove(17, 15, [3, 0], 3);
+    design.addPiece("C1",  0);
+    design.addPiece("O1",  1);
+    design.addPiece("C13", 2);
+    design.addPiece("O13", 3);
+    design.addPiece("C12", 4);
+    design.addPiece("O12", 5);
+    design.addPiece("C11", 6);
+    design.addPiece("O11", 7);
+    design.addPiece("C10", 8);
+    design.addPiece("O10", 9);
+    design.addPiece("C9", 10);
+    design.addPiece("O9", 11);
+    design.addPiece("C8", 12);
+    design.addPiece("O8", 13);
+    design.addPiece("C7", 14);
+    design.addPiece("O7", 15);
+    design.addPiece("C6", 16);
+    design.addPiece("O6", 17);
 }
 
 Dagaz.View.configure = function(view) {
