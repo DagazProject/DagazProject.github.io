@@ -34,7 +34,7 @@ function isValidSrc(design, board, pos) {
       var u = x.getValue(0);
       if ((u !== null) && (u == 1)) return false;
       if (+t + 2 != x.type) return false;
-      t = (x.type / 2) | 0;
+      t = +x.type;
       p = design.navigate(1, p, 2);
   }
   return true;
@@ -85,7 +85,7 @@ Dagaz.Model.CheckInvariants = function(board) {
       if ((v !== null) && (v == 1)) {
           _.each(design.allPositions(), function(dst) {
               if (!isValidDst(design, board, dst, +piece.type)) return;
-              var m = Dagaz.Model.createMove(0);
+              var m = Dagaz.Model.createMove(1, 0);
               m.movePiece(src, dst, piece.setValue(0, null));
               board.moves.push(m);
           });
@@ -97,7 +97,7 @@ Dagaz.Model.CheckInvariants = function(board) {
           var chk = design.navigate(1, src, 2);
           if ((chk !== null) && (chk == dst)) return;
           if (!isValidDst(design, board, dst, +piece.type)) return;
-          var m = Dagaz.Model.createMove(0);
+          var m = Dagaz.Model.createMove(0, 0);
           var p = src; var q = dst; 
           var x = piece;
           while (p !== null) {
@@ -116,7 +116,7 @@ Dagaz.Model.CheckInvariants = function(board) {
               var chk = design.navigate(1, src, 2);
               if ((chk !== null) && (chk == dst)) return;
               if (!isValidSpecDst(design, board, dst)) return;
-              var m = Dagaz.Model.createMove(0);
+              var m = Dagaz.Model.createMove(1, 0);
               m.movePiece(src, dst, piece.setValue(0, 1));
               board.moves.push(m);
           });
