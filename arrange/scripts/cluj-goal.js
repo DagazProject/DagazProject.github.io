@@ -58,7 +58,8 @@ Dagaz.Model.CheckInvariants = function(board) {
           pos = p;
           p = design.navigate(1, pos, 1);
       }
-      if (!isFull(design, board, pos)) return;
+      var b = board.apply(move);
+      if (!isFull(design, b, pos)) return;
       while (pos !== null) {
           closeCard(board, move, pos);
           pos = design.navigate(1, pos, 2);

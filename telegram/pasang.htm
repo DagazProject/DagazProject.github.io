@@ -200,7 +200,7 @@
     Dagaz.Model.continue       = function() { return null; };
 
     // 4. Диагностика
-    var errorsEl = document.getElementById('errors');
+/*  var errorsEl = document.getElementById('errors');
     function showError(msg) {
         errorsEl.style.display = 'block';
         errorsEl.textContent += msg + '\n';
@@ -211,7 +211,7 @@
     });
     window.addEventListener('unhandledrejection', function(e) {
         showError('❌ Promise: ' + (e.reason && e.reason.message || e.reason));
-    });
+    });*/
 
     // 5. Проверка загрузки картинок Pasang (только доска и фишки)
     ['Board','BlueKa','RedKa','NBlack','NWhite','Ko'].forEach(function(id) {

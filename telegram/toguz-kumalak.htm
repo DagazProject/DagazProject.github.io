@@ -173,7 +173,7 @@
     Dagaz.Model.continue       = function() { return null; };
 
     // 4. Диагностика: собираем ошибки и показываем на странице
-    var errorsEl = document.getElementById('errors');
+/*  var errorsEl = document.getElementById('errors');
     function showError(msg) {
         errorsEl.style.display = 'block';
         errorsEl.textContent += msg + '\n';
@@ -184,7 +184,7 @@
     });
     window.addEventListener('unhandledrejection', function(e) {
         showError('❌ Promise: ' + (e.reason && e.reason.message || e.reason));
-    });
+    });*/
 
     // 5. Проверяем, что все изображения реально загрузились
     var imgs = document.querySelectorAll('img');
