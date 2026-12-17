@@ -1,0 +1,32 @@
+(define c
+   (piece
+      (image Diamonds "images/cards/dia$1.bmp"
+             Clubs    "images/cards/clb$1.bmp"
+             Hearts   "images/cards/hrt$1.bmp"
+             Spades   "images/cards/spd$1.bmp")
+      (name  O$1)
+   )
+)
+
+(game
+  (title "Amber")
+
+  (players Diamonds Clubs Hearts Spades You)
+  (turn-order You)
+
+  (board
+      (grid
+          (start-rectangle 4 4 66 86)
+          (dimensions
+            ("a/b/c/d/e/f/g/h/i" (64 0)) ; files
+            ("4/3/2/1" (0 84)) ; ranks
+          )
+          (directions 
+              (n 0 -1) (s 0 1) (e 1 0) (w -1 0) (next 1 0)
+          )
+      )
+      (links next (i4 a3) (i3 a2) (i2 a1))
+  )
+
+  (c 1) (c 13) (c 12) (c 11) (c 10) (c 9) (c 8) (c 7) (c 6)
+)
