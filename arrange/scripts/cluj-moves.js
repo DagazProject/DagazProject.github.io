@@ -69,6 +69,7 @@ function isValidSpecDst(design, board, pos) {
   if (p === null) return false;
   var piece = board.getPiece(p);
   if (piece === null) return false;
+  if ((piece.type % 2) == 0) return false;
   var v = piece.getValue(0);
   if ((v !== null) && (v == 1)) return false;
   return true;
