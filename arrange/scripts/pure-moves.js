@@ -13,11 +13,14 @@ function isValidDst(design, board, pos, piece) {
   _.each([1, 2, 3, 4], function(dir) {
       if (f) return;
       var p = design.navigate(1, pos, dir);
-      if (p == null) return;
+      if (p === null) return;
       var x = board.getPiece(p);
       if (x === null) return;
       if (x.player != piece.player) return;
-      if (Math.abs(x.type - piece.type) != 1) return;
+//    if (x.type == piece.type) return;
+      var d = Math.abs(+x.type - piece.type) | 0;
+      if (d >= 7) d -= 7;
+      if (d != 1) return;
       f = true;
   });
   return f;
@@ -34,11 +37,12 @@ Dagaz.Model.CheckInvariants = function(board) {
           if (dst == 0) return;
           if (src == dst) return;          
           var target = board.getPiece(dst);
-          if (!isValidDst(design, board, dst, piece)) return;
-          if (!isValidDst(design, board, src, target)) return;
           var m = Dagaz.Model.createMove(0, 0);
           m.movePiece(src, dst, piece);
           m.movePiece(dst, src, target);
+          var b = board.apply(m);
+          if (!isValidDst(design, b, dst, piece)) return;
+          if (!isValidDst(design, b, src, target)) return;
           board.moves.push(m);
       });
   });

@@ -35,7 +35,6 @@ Dagaz.Model.BuildDesign = function(design) {
     design.checkVersion("z2j", "2");
     design.checkVersion("animate-captures", "false");
     design.checkVersion("animate-drops", "false");
-    design.checkVersion("smart-moves", "from");
     design.checkVersion("show-blink", "false");
     design.checkVersion("shared-pieces", "true");
 
@@ -52,7 +51,7 @@ Dagaz.Model.BuildDesign = function(design) {
     design.addPlayer("You", [0, 1, 2, 3, 4]);
     design.addTurn(5);
 
-    design.addPosition("a4", [1, 9, 1, 0, 0]);
+    design.addPosition("a4", [1, 9, 1, 0, 0]);   // 0
     design.addPosition("b4", [1, 9, 1, -1, 0]);
     design.addPosition("c4", [1, 9, 1, -1, 0]);
     design.addPosition("d4", [1, 9, 1, -1, 0]);
@@ -60,8 +59,9 @@ Dagaz.Model.BuildDesign = function(design) {
     design.addPosition("f4", [1, 9, 1, -1, 0]);
     design.addPosition("g4", [1, 9, 1, -1, 0]);
     design.addPosition("h4", [1, 9, 1, -1, 0]);
-    design.addPosition("i4", [1, 9, 0, -1, 0]);
-    design.addPosition("a3", [1, 9, 1, 0, -9]);
+    design.addPosition("i4", [1, 9, 0, -1, 0]);  // 8
+
+    design.addPosition("a3", [1, 9, 1, 0, -9]);  // 9
     design.addPosition("b3", [1, 9, 1, -1, -9]);
     design.addPosition("c3", [1, 9, 1, -1, -9]);
     design.addPosition("d3", [1, 9, 1, -1, -9]);
@@ -69,8 +69,9 @@ Dagaz.Model.BuildDesign = function(design) {
     design.addPosition("f3", [1, 9, 1, -1, -9]);
     design.addPosition("g3", [1, 9, 1, -1, -9]);
     design.addPosition("h3", [1, 9, 1, -1, -9]);
-    design.addPosition("i3", [1, 9, 0, -1, -9]);
-    design.addPosition("a2", [1, 9, 1, 0, -9]);
+    design.addPosition("i3", [1, 9, 0, -1, -9]); // 17
+
+    design.addPosition("a2", [1, 9, 1, 0, -9]);  // 18
     design.addPosition("b2", [1, 9, 1, -1, -9]);
     design.addPosition("c2", [1, 9, 1, -1, -9]);
     design.addPosition("d2", [1, 9, 1, -1, -9]);
@@ -78,8 +79,9 @@ Dagaz.Model.BuildDesign = function(design) {
     design.addPosition("f2", [1, 9, 1, -1, -9]);
     design.addPosition("g2", [1, 9, 1, -1, -9]);
     design.addPosition("h2", [1, 9, 1, -1, -9]);
-    design.addPosition("i2", [1, 9, 0, -1, -9]);
-    design.addPosition("a1", [1, 0, 1, 0, -9]);
+    design.addPosition("i2", [1, 9, 0, -1, -9]); // 26
+
+    design.addPosition("a1", [1, 0, 1, 0, -9]);  // 27
     design.addPosition("b1", [1, 0, 1, -1, -9]);
     design.addPosition("c1", [1, 0, 1, -1, -9]);
     design.addPosition("d1", [1, 0, 1, -1, -9]);
@@ -87,7 +89,7 @@ Dagaz.Model.BuildDesign = function(design) {
     design.addPosition("f1", [1, 0, 1, -1, -9]);
     design.addPosition("g1", [1, 0, 1, -1, -9]);
     design.addPosition("h1", [1, 0, 1, -1, -9]);
-    design.addPosition("i1", [0, 0, 0, -1, -9]);
+    design.addPosition("i1", [0, 0, 0, -1, -9]); // 35
 
     design.addPiece("O1", 0);
     design.addPiece("O13", 1);
