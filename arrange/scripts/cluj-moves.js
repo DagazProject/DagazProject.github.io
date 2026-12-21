@@ -86,7 +86,7 @@ Dagaz.Model.CheckInvariants = function(board) {
       if ((v !== null) && (v == 1)) {
           _.each(design.allPositions(), function(dst) {
               if (!isValidDst(design, board, dst, +piece.type)) return;
-              var m = Dagaz.Model.createMove(1, 0);
+              var m = Dagaz.Model.createMove(0, 0);
               m.movePiece(src, dst, piece.setValue(0, null));
               board.moves.push(m);
           });

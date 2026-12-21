@@ -1,5 +1,17 @@
 (function() {
 
+var mode = null;
+
+var checkVersion = Dagaz.Model.checkVersion;
+
+Dagaz.Model.checkVersion = function(design, name, value) {
+  if (name == "view-moves") {
+      mode = value;
+  } else{
+      checkVersion(design, name, value);
+  }
+}
+
 var getPos = function() {
   var url = window.location.search.toString();
   var result = url.match(/[?&]pos=([^&]*)/);
@@ -30,6 +42,9 @@ Dagaz.View.showBoard = function(board, ctx) {
   ctx.save();
   ctx.strokeStyle = "#00FF00";
   _.each(board.moves, function(m) {
+      if (mode !== null) {
+          if (m.mode != mode) return;
+      }
       if (m.actions.length == 0) return;
       if (!_.isUndefined(Dagaz.Model.VIEW_MOVES_LENGTH) && (m.actions.length < Dagaz.Model.VIEW_MOVES_LENGTH)) return;
       if (pos !== null) {
