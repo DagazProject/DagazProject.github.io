@@ -49,7 +49,9 @@ Dagaz.Model.getTrump = function(board, move) {
       return -1;
   }
   v = piece.type % 4;
-  move.setValue(0, v);
+  if (!_.isUndefined(move)) {
+      move.setValue(0, v);
+  }
   return v;
 }
 
